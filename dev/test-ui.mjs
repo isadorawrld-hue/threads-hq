@@ -191,6 +191,18 @@ await waitToast(v, /Remboursé/);
 await v.waitForSelector('[data-act="smsBuy"][data-v="78"]');
 await v.waitForFunction(() => /Remboursé/.test(document.querySelector("main").textContent));
 await shot(v, "06f-numero-rembourse");
+// ---- entrée « Numéro » du menu : l'e-mail se prend ici aussi, sans passer par « Créer un compte »
+if ((await v.locator('.side .nav[data-members="numero"]').count()) !== 1) throw new Error("menu : entrée Numéro absente");
+await v.click('[data-act="emailBuy"]');
+await waitToast(v, /E-mail pris/);
+await v.waitForSelector("[data-emailwait]");
+await fetch(B + "/__dev/email?code=654321");
+await v.click('[data-act="emailCode"]');
+await waitToast(v, /Code reçu : 654321/);
+await shot(v, "06g-numero-email");
+await v.click('[data-act="emailDone"]');
+await waitToast(v, /E-mail fermé/);
+await v.waitForSelector('[data-act="emailBuy"]');
 await tab(v, "setup");
 
 // ---- la VA enchaîne direct sur le setup (ouvert automatiquement)

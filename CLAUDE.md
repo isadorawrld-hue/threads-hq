@@ -302,3 +302,9 @@ Tri des 1 400 APIs de github.com/public-apis/public-apis : seules 3 servent le C
 - Côté client : `toolNow()`, `isAds(a)`, `devW(a)`. Textes AdsPower dans `SOP_ADS` / `HELP_ADS` (fusionnés par `sopData()` / `helpData()`), ordre de la page SOP `SOP_ORDER_ADS` (tuto complet AdsPower en premier). En mode AdsPower, les vidéos filmées sur GeeLark sont cachées sauf planning (`ADS_VIDEO_OK`) : il faut un nouveau Loom.
 - AdsPower (compte de bilotrop) : groupe de profils « Chloé », Volana (membre, « Groupe de gestion », toutes les autorisations) autorisée sur ce groupe seulement. Proxy France du CRM (PE-2525, HTTP port 14953) enregistré dans Mandataires : la VA le prend dans « Proxys enregistrés ». Les 32 profils « Dégroupé » ne sont pas à elle.
 - Règles : 1 compte = 1 profil AdsPower ; une seule fenêtre AdsPower ouverte à la fois (tous les profils passent par le même proxy rotatif) ; Instagram et Threads en site web (instagram.com, threads.com) ; pseudo changé dans instagram.com > Modifier le profil > Espace Comptes > Nom d'utilisateur ; lien Metricool collé dans la fenêtre AdsPower du compte, jamais dans Chrome normal.
+
+## Entrée « Numéro » du menu (15 nov., demandée par Awen)
+- Volana ne trouvait plus les numéros : la page était un sous-onglet de « Créer un compte ». Maintenant entrée à part « Numéro » (`numero`) dans Travail du jour, badge = numéro ou e-mail en cours.
+- Page « Numéro et e-mail » : à gauche les numéros (un bouton par site branché : SMSPool, SMSOnline, Hero), à droite l'e-mail Hero (`emailBuyBlock` / `emailCard`), puis l'historique des numéros. Un numéro ou un e-mail pris ici s'ajoute tout seul au compte en cours dans « Créer un compte ».
+- « E-mail utilisé, j'en veux un autre » (`emailDone`, route `email/:id/finish`), comme `smsDone` pour les numéros. `emailBuy` / `emailCancel` marchent sans assistant ouvert.
+- Test : `dev/test-ui.mjs` capture 06g.

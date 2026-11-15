@@ -594,7 +594,9 @@ function render() {
   const groups = [
     ["Travail du jour", [
       ["today", "Aujourd'hui", [["today", "Aujourd'hui", 0]]],
-      ["create", "Créer un compte", [["create", "Créer un compte", n(t.toReplace) + t.reserveMissing], ["numero", "Numéro SMS", S.data.sms && S.data.sms.status === "attente" ? 1 : 0]]],
+      ["create", "Créer un compte", [["create", "Créer un compte", n(t.toReplace) + t.reserveMissing]]],
+      // 15 nov. (Awen) : numéros Hero / SMSPool et e-mails dans leur propre entrée, plus cachés sous « Créer un compte »
+      ["numero", "Numéro", [["numero", "Numéro et e-mail", (S.data.sms && S.data.sms.status === "attente" ? 1 : 0) + (S.data.emailAct && S.data.emailAct.status === "attente" ? 1 : 0)]]],
       ["warmup", "Comptes en cours", [["warmup", "1. Warm-up", n(t.warmup)], ["setup", "2. Setup", n(t.setupReady)], ["metricool", "3. Metricool", n(t.toConnect) + n(t.toPlan)], ["manuel", "4. À la main", n(t.toManual)]]],
       ["check", "Check du matin", [["check", "Check du matin", n(t.toCheck)]]],
     ]],
@@ -730,13 +732,19 @@ const VIEWS = {
 
   numero() {
     const cur = S.data.sms && S.data.sms.status === "attente" ? S.data.sms : null;
+    const ecur = S.data.emailAct && S.data.emailAct.status === "attente" ? S.data.emailAct : null;
     const lab = { attente: ["c-yellow", "En cours"], fini: ["c-green", "Utilisé"], annule: ["c-blue", "Remboursé"], expire: ["c-red", "Expiré"] };
     const hist = (S.data.smsHistory || []).filter((h) => !cur || h.id !== cur.id);
-    return `<h2>Numéro</h2><p class="lead">Prends un numéro quand tu veux (Instagram qui en demande un, galère avec l'e-mail…). Il s'ajoute tout seul au compte en cours de création. Le code SMS arrive ici.</p>${hint("numero")}
-      ${S.data.configured.sms ? `<div class="card">${cur ? smsCard(cur) : smsBuyBlock()}</div>
-        ${cur ? `<p class="muted">Quand le compte est créé dans « Créer un compte », ce numéro se ferme tout seul.</p>` : ""}
-        ${hist.length ? `<h3>Derniers numéros</h3><div class="card list">${hist.map((h) => `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(h.phone)}</b> <span class="muted">${esc(h.countryName)} · ${ago(h.createdAt)}${h.code ? " · code " + esc(h.code) : ""}</span></span>${(() => { const [c, l] = lab[h.status] || ["", h.status]; return `<span class="pill ${c}">${l}</span>`; })()}</div>`).join("")}</div>` : ""}`
-      : '<div class="alert c-red">Site de numéros pas encore branché (Réglages, admin).</div>'}${sopBlock("numero")}`;
+    const provs = (S.data.configured.smsProvs || []).map((p) => p.name).join(", ");
+    return `<h2>Numéro et e-mail</h2><p class="lead">Un numéro ou une adresse e-mail quand tu veux : inscription, Instagram qui demande un numéro, vérification. Le code arrive ici tout seul. S'il y a un compte en cours dans « Créer un compte », il s'y ajoute tout seul.</p>
+      <div class="grid2">
+        <div><h3>Numéro${provs ? ` <small class="muted">(${esc(provs)})</small>` : ""}</h3>${hint("numero")}
+          ${S.data.configured.sms ? `<div class="card">${cur ? smsCard(cur) : smsBuyBlock()}</div>${cur ? `<p class="muted">Quand le compte est créé dans « Créer un compte », ce numéro se ferme tout seul.</p>` : ""}` : '<div class="alert c-red">Site de numéros pas encore branché (Réglages, admin).</div>'}</div>
+        <div><h3>E-mail</h3>${hint("email")}
+          ${S.data.configured.smsHero ? `<div class="card">${ecur ? emailCard(ecur) : emailBuyBlock()}</div>` : '<div class="alert c-red">E-mails pas encore branchés : il faut la clé Hero SMS (Réglages, admin).</div>'}</div>
+      </div>
+      ${hist.length ? `<h3>Derniers numéros</h3><div class="card list">${hist.map((h) => `<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(h.phone)}</b> <span class="muted">${esc(h.countryName)} · ${ago(h.createdAt)}${h.code ? " · code " + esc(h.code) : ""}</span></span><span class="pill ${(lab[h.status] || ["", ""])[0]}">${(lab[h.status] || ["", h.status])[1]}</span></div>`).join("")}</div>` : ""}
+`;
   },
   create() {
     const w = S.wiz || (S.wiz = { step: 1, f: {} });
@@ -1511,7 +1519,7 @@ function emailCard(cur) {
     ${copyLine("E-mail", cur.email)}
     <p>${isAds() ? "Dans la fenêtre AdsPower du compte, va sur <b>instagram.com</b> et « S'inscrire » avec cet e-mail. Le code arrive ici tout seul (en général en moins de 2 min). Une fois le compte Instagram créé, va sur <b>threads.com</b>, « Continuer avec Instagram »." : "Ouvre l'appli <b>Instagram</b> (pas Threads) dans le téléphone GeeLark et crée un compte normal avec cet e-mail. Le code arrive ici tout seul (en général en moins de 2 min). Une fois le compte Instagram créé, ouvre Threads et connecte-toi avec."}</p>
     ${cur.code ? `<div class="alert c-green" style="font-size:22px;font-weight:700;letter-spacing:2px">${esc(cur.code)} <button class="btn sm light" data-act="copy" data-v="${esc(cur.code)}" style="letter-spacing:0;font-size:13px">Copier</button></div>` : `<div class="alert c-yellow" data-emailwait>En attente du code…</div>`}
-    <div class="row" style="margin-top:10px">${cur.code ? "" : `<button class="btn sm light" data-act="emailCode" data-wait="...">Vérifier maintenant</button><button class="btn sm bad" data-act="emailCancel" data-wait="...">Pas de code : annuler l'e-mail</button>`}</div>`;
+    <div class="row" style="margin-top:10px">${cur.code ? (S.tab === "numero" ? `<button class="btn sm light" data-act="emailDone" data-wait="...">E-mail utilisé, j'en veux un autre</button>` : "") : `<button class="btn sm light" data-act="emailCode" data-wait="...">Vérifier maintenant</button><button class="btn sm bad" data-act="emailCancel" data-wait="...">Pas de code : annuler l'e-mail</button>`}</div>`;
 }
 function smsCard(cur) {
   const left = Math.max(0, Math.round((new Date(cur.expiredAt).getTime() - Date.now()) / 1000));
@@ -2295,7 +2303,8 @@ const ACT = {
     });
   },
   async emailBuy(b) {
-    readWizFields();
+    if (!S.wiz) S.wiz = { step: 1, f: {} };
+    if (S.tab === "create") readWizFields();
     await run(b, async () => {
       const act = await api("email/buy", {});
       S.wiz.f.email = act.email;
@@ -2315,8 +2324,10 @@ const ACT = {
   async emailCancel(b) {
     await run(b, async () => {
       await api(`email/${S.data.emailAct.id}/cancel`, {});
-      S.wiz.f.email = "";
-      S.wiz.f.emailId = "";
+      if (S.wiz) {
+        S.wiz.f.email = "";
+        S.wiz.f.emailId = "";
+      }
       await refresh();
       toast("E-mail annulé et remboursé. Reprends-en un autre.");
     });
@@ -2401,6 +2412,17 @@ const ACT = {
       S.tinyScan = null;
       toast(`${r.deleted} lien(s) supprimé(s)` + (r.failedCount ? ` · ${r.failedCount} échec(s) : ${r.failed[0]}` : ""), !!r.failedCount);
       render();
+    });
+  },
+  async emailDone(b) {
+    await run(b, async () => {
+      await api(`email/${S.data.emailAct.id}/finish`, {});
+      if (S.wiz && S.wiz.f.emailId === S.data.emailAct.id) {
+        S.wiz.f.email = "";
+        S.wiz.f.emailId = "";
+      }
+      await refresh();
+      toast("E-mail fermé. Tu peux en prendre un autre.");
     });
   },
   async smsDone(b) {
