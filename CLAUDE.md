@@ -308,3 +308,7 @@ Tri des 1 400 APIs de github.com/public-apis/public-apis : seules 3 servent le C
 - Page « Numéro et e-mail » : à gauche les numéros (un bouton par site branché : SMSPool, SMSOnline, Hero), à droite l'e-mail Hero (`emailBuyBlock` / `emailCard`), puis l'historique des numéros. Un numéro ou un e-mail pris ici s'ajoute tout seul au compte en cours dans « Créer un compte ».
 - « E-mail utilisé, j'en veux un autre » (`emailDone`, route `email/:id/finish`), comme `smsDone` pour les numéros. `emailBuy` / `emailCancel` marchent sans assistant ouvert.
 - Test : `dev/test-ui.mjs` capture 06g.
+
+## Bouton « Numéro » vide (16 nov.)
+- Bug réel : Volana cliquait « Numéro » sur xiaoyu.chloe29 (créé avec un e-mail Hero, sans numéro) : le bouton copiait du vide, et l'e-mail du compte n'apparaissait nulle part, donc impossible de se reconnecter sur instagram.com.
+- Corrigé : carte de compte, carte « À la main », carte Metricool et récap de création n'affichent « Numéro » que si `a.phone` existe, et affichent « E-mail » (`a.email`) quand il y en a un. Carte Metricool d'un compte créé de zéro : « Instagram refuse le pseudo ? Mets l'e-mail à la place ».
