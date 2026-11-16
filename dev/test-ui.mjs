@@ -167,8 +167,17 @@ await shot(v, "06d-sms-code");
 await v.click('[data-act="wizNext"]');
 await v.waitForFunction(() => /482913/.test(document.body.textContent));
 await v.fill('[data-f="pseudo"]', "taipei_lily");
+// 16 nov. : mot de passe généré tout seul, avec un bouton Copier ; case obligatoire avant « Oui, il marche »
+if (!/^[A-Za-z0-9]{12}!\d{2}$/.test(await v.inputValue('[data-f="password"]'))) throw new Error("mot de passe pas généré tout seul à l'étape 4");
+if (!(await v.$('[data-act="copyField"][data-v="password"]'))) throw new Error("pas de bouton Copier pour le mot de passe");
 await v.click('[data-act="genPass"]');
+const pass5 = await v.inputValue('[data-f="password"]');
 await v.click('[data-act="wizNext"]');
+await v.click('[data-act="wizCreate"]');
+await waitToast(v, /Coche d'abord/);
+if (!(await v.$eval("main", (m, p) => m.textContent.includes(p), pass5))) throw new Error("mot de passe pas rappelé à l'étape 5");
+await shot(v, "06h-mot-de-passe-confirme");
+await v.check("[data-passok]");
 await v.click('[data-act="wizCreate"]');
 await v.waitForSelector(".timer");
 await v.waitForFunction(() => /Suis ces 5 comptes/.test(document.body.textContent) && /niche_a|niche_b|niche_c/.test(document.body.textContent) && !/threads\.com\/@niche/.test(document.querySelector("main").textContent));

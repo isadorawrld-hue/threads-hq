@@ -849,19 +849,22 @@ const VIEWS = {
       w.f.smsId = S.data.sms.id;
       w.f.phone = S.data.sms.phone;
     }
+    if (w.step === 4 && !w.f.password) w.f.password = genPass();
     if (w.step === 4)
       return `${head}${S.data.sms && S.data.sms.status === "attente" ? `<div class="card">${smsCard(S.data.sms)}</div>` : ""}${S.data.emailAct && S.data.emailAct.status === "attente" && S.data.emailAct.id === w.f.emailId ? `<div class="card">${emailCard(S.data.emailAct)}</div>` : ""}${w.f.email && S.data.configured.sms && !(S.data.sms && S.data.sms.status === "attente") ? `<details class="card" ${w.needPhone ? "open" : ""}><summary><b>📱 Instagram demande aussi un numéro ?</b> <span class="muted">Prends-en un ici, le code arrive ici aussi.</span></summary><div style="margin-top:10px">${smsBuyBlock()}</div></details>` : ""}<div class="card"><div class="stepnum">Étape 4 sur 5</div><h3>Crée le compte (Instagram d'abord, puis Threads)</h3>${hint("compte")}
-        <label class="f">Pseudo</label>${pseudoSuggest(w)}<input data-f="pseudo" value="${esc(w.f.pseudo || "")}" placeholder="pseudo sans @" autocapitalize="off" />
+        <label class="f">Pseudo <button class="btn sm light" data-act="copyField" data-v="pseudo">Copier</button></label>${pseudoSuggest(w)}<input data-f="pseudo" value="${esc(w.f.pseudo || "")}" placeholder="pseudo sans @" autocapitalize="off" />
         <label class="f">Lien du compte <small>(créé tout seul avec le pseudo)</small></label>
         <div class="chips"><button class="chip ${(w.f.linkDomain || "brand") === "brand" ? "on" : ""}" data-act="wizDomain" data-v="brand">${esc(S.data.settings.tinyDomain || "domaine perso")}/${esc(aliasOf(w.f.pseudo))}</button><button class="chip ${w.f.linkDomain === "tinyurl" ? "on" : ""}" data-act="wizDomain" data-v="tinyurl">tinyurl.com/${esc(aliasOf(w.f.pseudo))}</button></div>
-        <label class="f">Mot de passe <button class="btn sm light" data-act="genPass">Générer</button></label><input data-f="password" value="${esc(w.f.password || "")}" autocapitalize="off" />
+        <label class="f">Mot de passe <button class="btn sm light" data-act="copyField" data-v="password">Copier</button> <button class="btn sm ghost" data-act="genPass">Un autre</button></label><input data-f="password" value="${esc(w.f.password || "")}" autocapitalize="off" />
+        <div class="alert c-yellow" style="margin-top:6px">Dans Instagram, colle CE mot de passe (bouton Copier). Le navigateur propose un « mot de passe suggéré » : ne le prends jamais, sinon le compte est perdu.</div>
         <label class="f">Email <small>(facultatif)</small></label><input data-f="email" value="${esc(w.f.email || "")}" autocapitalize="off" />
         <label class="f">Mot de passe email <small>(facultatif)</small></label><input data-f="emailPassword" value="${esc(w.f.emailPassword || "")}" autocapitalize="off" />
         ${nav(true)}</div>`;
     if (w.step === 5)
       return `${head}<div class="card"><div class="stepnum">Étape 5 sur 5</div><h3>Le compte marche ?</h3>${hint("marche")}
         <p>Tu arrives sur le fil Threads, sans blocage, sans demande de vérif ? Alors il marche.</p>
-        ${copyLine("Pseudo", w.f.pseudo)}${w.f.phone ? copyLine("Numéro", w.f.phone) : ""}${w.f.email ? copyLine("E-mail", w.f.email) : ""}
+        ${copyLine("Pseudo", w.f.pseudo)}${copyLine("Mot de passe", w.f.password)}${w.f.phone ? copyLine("Numéro", w.f.phone) : ""}${w.f.email ? copyLine("E-mail", w.f.email) : ""}
+        <div class="checklist" style="margin-top:10px"><label><input type="checkbox" data-passok /> Dans Instagram, j'ai collé exactement ce mot de passe (pas celui proposé par le navigateur)</label></div>
         <div class="row" style="margin-top:14px"><button class="btn big ok" data-act="wizCreate" data-wait="Enregistrement...">Oui, il marche</button></div>
         <div class="row" style="margin-top:10px"><button class="btn big bad" data-act="wizFail">Non, ça n'a pas marché</button></div>
         <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="wizBack">Retour</button></div></div>`;
@@ -2039,6 +2042,8 @@ const ACT = {
     render();
   },
   async wizCreate(b) {
+    const po = document.querySelector("[data-passok]");
+    if (po && !po.checked) return toast("Coche d'abord : j'ai collé exactement ce mot de passe dans Instagram.", true);
     await run(b, async () => {
       const a = await api("accounts/create", { ...S.wiz.f, bought: S.wiz.kind === "have" || !!S.wiz.f.stockId });
       toast(`@${a.pseudo} enregistré` + (a.link ? " · lien " + a.link : a.linkNote ? " · lien non créé : " + a.linkNote : ""), !!a.linkNote);

@@ -312,3 +312,9 @@ Tri des 1 400 APIs de github.com/public-apis/public-apis : seules 3 servent le C
 ## Bouton « Numéro » vide (16 nov.)
 - Bug réel : Volana cliquait « Numéro » sur xiaoyu.chloe29 (créé avec un e-mail Hero, sans numéro) : le bouton copiait du vide, et l'e-mail du compte n'apparaissait nulle part, donc impossible de se reconnecter sur instagram.com.
 - Corrigé : carte de compte, carte « À la main », carte Metricool et récap de création n'affichent « Numéro » que si `a.phone` existe, et affichent « E-mail » (`a.email`) quand il y en a un. Carte Metricool d'un compte créé de zéro : « Instagram refuse le pseudo ? Mets l'e-mail à la place ».
+
+## Mot de passe refusé sur les comptes créés de zéro (16 nov.)
+- Bug réel : Volana créait un compte (instagram.com dans AdsPower), puis « identifiants incorrects » avec le mot de passe du CRM. Cause : à l'inscription, le navigateur d'AdsPower propose un « mot de passe suggéré » (icône clé) ; elle le prenait ou tapait à la main, le CRM gardait un autre mot de passe.
+- Corrigé : étape 4, mot de passe généré tout seul + bouton Copier (pseudo aussi), encadré jaune « colle CE mot de passe, jamais celui du navigateur ». Étape 5 : mot de passe rappelé, case obligatoire « j'ai collé exactement ce mot de passe » avant « Oui, il marche » (toast sinon).
+- Récupérer un compte déjà perdu : dans la fenêtre AdsPower du profil, icône clé de la barre d'adresse = mot de passe réellement enregistré pour instagram.com ; sinon « Mot de passe oublié » avec l'e-mail du compte.
+- Test : `dev/test-ui.mjs` capture 06h.
