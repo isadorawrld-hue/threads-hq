@@ -318,3 +318,9 @@ Tri des 1 400 APIs de github.com/public-apis/public-apis : seules 3 servent le C
 - Corrigé : étape 4, mot de passe généré tout seul + bouton Copier (pseudo aussi), encadré jaune « colle CE mot de passe, jamais celui du navigateur ». Étape 5 : mot de passe rappelé, case obligatoire « j'ai collé exactement ce mot de passe » avant « Oui, il marche » (toast sinon).
 - Récupérer un compte déjà perdu : dans la fenêtre AdsPower du profil, icône clé de la barre d'adresse = mot de passe réellement enregistré pour instagram.com ; sinon « Mot de passe oublié » avec l'e-mail du compte.
 - Test : `dev/test-ui.mjs` capture 06h.
+
+## « Erreur 504 » sur Changer l'IP (28 nov.)
+- Bug réel : Volana avait « Erreur 504 » à chaque clic sur « Changer l'IP » (warm-up). Le 504 vient de Netlify, pas du CRM : la route `rotate` attendait jusqu'à 45 s que le proxy donne la nouvelle IP, et Netlify coupe la fonction bien avant. Dès que le proxy était un peu lent, la VA ne pouvait plus changer l'IP.
+- Maintenant chaque appel reste sous ~7 s : `rotate` lit l'IP (3,5 s max), appelle le lien de rotation (4 s max, un lien lent compte comme envoyé), attend un peu, et répond `{pending: true}` si l'IP n'a pas encore changé (`rotate/pending` dans le store). Le navigateur relance `rotate/check` toutes les 2 s (bouton « Le proxy change l'IP... N s »), 60 s max côté serveur puis « L'IP n'a pas changé ».
+- Lien de rotation qui répond une erreur HTTP (4xx/5xx) : message clair « a peut-être expiré, préviens Awen » au lieu d'attendre pour rien.
+- Test : `node dev/test-rotate-slow.mjs` après `dev/test-api.mjs` (même serveur). Dev : `/__dev/rotslow?ms=2500` (proxy lent), `ms=-1` (ne change jamais).

@@ -61,6 +61,7 @@ let ipqBad = { v: "ok", n: 0 };
 const ipqCalls = [];
 // taux de change : /__dev/fx?down=1 coupe toutes les sources
 let fxDown = false;
+let rotSlowMs = 0;
 let fxCalls = 0;
 async function fakeFetch(url, opts = {}) {
   const u = new URL(url);
@@ -76,7 +77,10 @@ async function fakeFetch(url, opts = {}) {
     return Response.json({ date: "2026-11-08", usd: { eur: 0.89690055, thb: 33.507 } });
   }
   if (u.hostname === "rotate.test") {
-    ipN++;
+    // /__dev/rotslow?ms=9000 : le proxy met du temps a changer d IP (ms=-1 : jamais) (bug 504 du 28 nov.)
+    if (rotSlowMs < 0) {} // -1 : le proxy ne change jamais d IP
+    else if (rotSlowMs > 0) setTimeout(() => ipN++, rotSlowMs);
+    else ipN++;
     return new Response("ok", { status: 200 });
   }
   if (u.hostname === "api.tinyurl.com") {
@@ -243,7 +247,7 @@ async function fakeProxyFetch(url, proxy) {
 }
 
 const env = {
-  get build() { return devBuild; }, store, fetch: fakeFetch, proxyFetch: fakeProxyFetch, rotateWaitMs: 3000, rotatePollMs: 200, heroRetryMs: 50, planBudgetMs: Number(process.env.PLAN_BUDGET_MS || 7000) };
+  get build() { return devBuild; }, store, fetch: fakeFetch, proxyFetch: fakeProxyFetch, rotateWaitMs: Number(process.env.ROTATE_WAIT_MS || 3000), rotateBudgetMs: 1500, rotatePollMs: 200, heroRetryMs: 50, planBudgetMs: Number(process.env.PLAN_BUDGET_MS || 7000) };
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".webm": "video/webm", ".mp4": "video/mp4", ".png": "image/png" };
 
 http
@@ -256,6 +260,7 @@ http
     }
     if (url.pathname === "/__dev/ipq") { ipqBad = { v: url.searchParams.get("v") || "ok", n: Number(url.searchParams.get("n") || 1) }; res.writeHead(200); return res.end("ok"); }
     if (url.pathname === "/__ipq") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ calls: ipqCalls.length, left: ipqBad.n })); }
+    if (url.pathname === "/__dev/rotslow") { rotSlowMs = Number(url.searchParams.get("ms") || 0); res.writeHead(200); return res.end("ok"); }
     if (url.pathname === "/__dev/fx") { fxDown = url.searchParams.get("down") === "1"; if (url.searchParams.has("clear")) mem.delete("fx/usdeur"); res.writeHead(200); return res.end("ok"); }
     if (url.pathname === "/__fx") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ calls: fxCalls })); }
     if (url.pathname === "/__dev/build") { devBuild = url.searchParams.get("v") || "b1"; res.writeHead(200); return res.end("ok"); }
