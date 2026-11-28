@@ -38,6 +38,19 @@ async function api(path, body, method) {
   if (!r.ok) throw new Error(j.error || "Erreur " + r.status);
   return j;
 }
+// Changer l'IP (28 nov., « Erreur 504 » de Volana) : le serveur répond vite, et si le proxy n'a pas
+// encore donné la nouvelle IP il dit « pending ». On redemande alors toutes les 2 s (90 s max).
+async function rotateOnce(b) {
+  let r = await api("rotate", {});
+  const t0 = Date.now();
+  while (r.pending && Date.now() - t0 < 90000) {
+    if (b) b.innerHTML = `<span class="spin"></span> Le proxy change l'IP... ${Math.round((Date.now() - t0) / 1000)} s`;
+    await new Promise((ok) => setTimeout(ok, 2000));
+    r = await api("rotate/check", {});
+  }
+  if (r.pending) throw new Error("L'IP n'a pas changé. Réessaie dans 30 secondes.");
+  return r;
+}
 async function refresh() {
   S.data = await api("state");
   // page restee ouverte apres une mise a jour : elle rechargeait l'ancienne appli contre le nouveau serveur
@@ -1973,7 +1986,7 @@ const ACT = {
     await run(b, async () => {
       let r, tries = 0;
       for (;;) {
-        r = await api("rotate", {});
+        r = await rotateOnce(b);
         S.data.lastIp = r;
         if (!r.bad || !r.retryOk || tries >= 2) break;
         tries++;
